@@ -6,7 +6,7 @@
  * Ao alterar qualquer arquivo do app, aumente o número de VERSION para
  * forçar a atualização do cache nos aparelhos.
  */
-const VERSION = 'teleprompter-v2';
+const VERSION = 'teleprompter-v3';
 
 const LOCAL_ASSETS = [
   './',
@@ -23,14 +23,19 @@ const CDN_ASSETS = [
   'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js',
   'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js',
-  'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.0/babel.min.js',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(VERSION);
-      await cache.addAll(LOCAL_ASSETS);
+      // Guarda cada arquivo local separadamente: se um falhar (ex.: ícone
+      // ausente), os demais continuam em cache e a instalação não quebra.
+      await Promise.all(
+        LOCAL_ASSETS.map(async (url) => {
+          try { await cache.add(url); } catch (err) { /* tenta de novo no próximo acesso */ }
+        })
+      );
       // CDNs: no-cors guarda a resposta mesmo sem cabeçalhos CORS
       await Promise.all(
         CDN_ASSETS.map(async (url) => {
