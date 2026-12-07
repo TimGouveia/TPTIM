@@ -347,6 +347,9 @@ const TrashIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
 }), /*#__PURE__*/React.createElement("path", {
   d: "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
 }));
+const ChevronIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M6 9l6 6 6-6"
+}));
 
 /* Biblioteca de roteiros: até 10 roteiros salvos, com abrir, renomear, duplicar e apagar */
 function ScriptLibrary({
@@ -358,9 +361,11 @@ function ScriptLibrary({
   onDelete,
   onDuplicate
 }) {
+  const [open, setOpen] = useState(false);
   const [renamingId, setRenamingId] = useState(null);
   const [renameValue, setRenameValue] = useState('');
   const [notice, setNotice] = useState('');
+  const active = scripts.find(s => s.id === activeId) || scripts[0];
   useEffect(() => {
     if (!notice) return undefined;
     const t = setTimeout(() => setNotice(''), 4000);
@@ -390,11 +395,25 @@ function ScriptLibrary({
     "aria-label": "Meus roteiros"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between gap-3"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => setOpen(!open),
+    "aria-expanded": open,
+    "aria-label": open ? 'Fechar lista de roteiros' : 'Abrir lista de roteiros',
+    className: "flex min-w-0 flex-1 items-center gap-2 text-left"
   }, /*#__PURE__*/React.createElement("h2", {
-    className: "text-base font-semibold sm:text-lg"
+    className: "shrink-0 text-base font-semibold sm:text-lg"
   }, "Meus roteiros ", /*#__PURE__*/React.createElement("span", {
     className: "ml-1 text-sm font-normal text-[#8b93a1]"
-  }, scripts.length, "/", MAX_SCRIPTS)), /*#__PURE__*/React.createElement("button", {
+  }, scripts.length, "/", MAX_SCRIPTS)), /*#__PURE__*/React.createElement("span", {
+    className: "min-w-0 flex-1 truncate text-sm text-[#8b93a1]"
+  }, active ? '· ' + active.title : ''), /*#__PURE__*/React.createElement("span", {
+    className: "shrink-0 transition-transform",
+    style: {
+      transform: open ? 'rotate(180deg)' : 'rotate(0deg)'
+    }
+  }, /*#__PURE__*/React.createElement(ChevronIcon, {
+    size: 22
+  }))), /*#__PURE__*/React.createElement("button", {
     onClick: () => {
       if (!onNew()) setNotice('Limite de 10 roteiros atingido. Apague um roteiro para criar outro.');
     },
@@ -404,7 +423,7 @@ function ScriptLibrary({
   }), " Novo roteiro")), notice && /*#__PURE__*/React.createElement("p", {
     role: "status",
     className: "mt-2 rounded-xl bg-[#2a2314] px-3 py-2 text-sm text-[#ffc760]"
-  }, notice), /*#__PURE__*/React.createElement("ul", {
+  }, notice), open && /*#__PURE__*/React.createElement("ul", {
     className: "mt-2 flex flex-col gap-2"
   }, scripts.map(s => {
     const active = s.id === activeId;
@@ -486,6 +505,14 @@ function Editor({
   const narrow = useNarrow();
   const [installEvt, setInstallEvt] = useState(null);
   const words = useMemo(() => text.trim() ? text.trim().split(/\s+/).length : 0, [text]);
+  const estimate = useMemo(() => {
+    if (!words) return '';
+    const secs = Math.round(words / 150 * 60);
+    if (secs < 60) return '≈ ' + secs + ' s de locução';
+    const m = Math.floor(secs / 60),
+      s = secs % 60;
+    return '≈ ' + m + ' min' + (s ? ' ' + s + ' s' : '') + ' de locução';
+  }, [words]);
   const canStart = parsed.blocks.length > 0;
   const previewSize = narrow ? clamp(Math.round(size * 0.4), 15, 22) : clamp(Math.round(size * 0.45), 16, 34);
   useEffect(() => {
@@ -588,62 +615,64 @@ function Editor({
     onDelete: onDeleteScript,
     onDuplicate: onDuplicateScript
   }), /*#__PURE__*/React.createElement("section", {
-    className: "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6 sm:gap-y-3",
+    className: "flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2",
     "aria-label": "Tipografia"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex w-full items-center gap-2 sm:w-auto",
+    className: "flex rounded-2xl bg-[#232832] p-1",
     role: "group",
     "aria-label": "Fam\xEDlia da fonte"
   }, Object.entries(FONTS).map(([key, f]) => /*#__PURE__*/React.createElement("button", {
     key: key,
     onClick: () => setFontKey(key),
     "aria-pressed": fontKey === key,
-    className: 'flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-3 active:scale-95 transition sm:h-14 sm:flex-none sm:gap-3 sm:px-5 ' + (fontKey === key ? 'border-[#ff4a3a] bg-[#2a1b1b]' : 'border-transparent bg-[#232832] hover:bg-[#2c323e]')
+    className: 'flex h-10 items-center gap-1.5 rounded-xl px-3 active:scale-95 transition ' + (fontKey === key ? 'bg-[#ff4a3a] text-white' : 'text-[#c8cdd8] hover:bg-[#2c323e]')
   }, /*#__PURE__*/React.createElement("span", {
     style: {
       fontFamily: f.css
     },
-    className: "text-xl leading-none sm:text-2xl"
+    className: "text-lg leading-none"
   }, "Aa"), /*#__PURE__*/React.createElement("span", {
-    className: "text-sm sm:text-base"
-  }, narrow ? f.short : f.label)))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-2",
+    className: "text-sm"
+  }, f.short)))), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5",
     role: "group",
     "aria-label": "Tamanho da fonte"
   }, /*#__PURE__*/React.createElement("button", {
-    className: btn,
+    className: "flex h-10 w-10 items-center justify-center rounded-xl bg-[#232832] hover:bg-[#2c323e] active:scale-95 transition",
     onClick: () => setSize(s => clamp(s - SIZE_STEP, SIZE_MIN, SIZE_MAX)),
     "aria-label": "Diminuir fonte"
-  }, /*#__PURE__*/React.createElement(MinusIcon, null)), /*#__PURE__*/React.createElement("div", {
-    className: "w-14 text-center sm:w-24"
+  }, /*#__PURE__*/React.createElement(MinusIcon, {
+    size: 22
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "w-12 text-center"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-xl font-semibold leading-none tabular-nums sm:text-2xl"
+    className: "text-lg font-semibold leading-none tabular-nums"
   }, size), /*#__PURE__*/React.createElement("div", {
-    className: "mt-1 text-xs text-[#8b93a1]"
-  }, narrow ? 'px' : 'px no prompter')), /*#__PURE__*/React.createElement("button", {
-    className: btn,
+    className: "mt-0.5 text-[10px] text-[#8b93a1]"
+  }, "px")), /*#__PURE__*/React.createElement("button", {
+    className: "flex h-10 w-10 items-center justify-center rounded-xl bg-[#232832] hover:bg-[#2c323e] active:scale-95 transition",
     onClick: () => setSize(s => clamp(s + SIZE_STEP, SIZE_MIN, SIZE_MAX)),
     "aria-label": "Aumentar fonte"
-  }, /*#__PURE__*/React.createElement(PlusIcon, null))), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlusIcon, {
+    size: 22
+  }))), /*#__PURE__*/React.createElement("button", {
     role: "switch",
     "aria-checked": showTags,
     onClick: () => setShowTags(!showTags),
-    className: "flex h-12 items-center gap-3 rounded-2xl bg-[#232832] pl-3 pr-4 hover:bg-[#2c323e] active:scale-95 transition sm:h-14 sm:pl-4 sm:pr-5"
+    className: "flex h-10 items-center gap-2.5 rounded-2xl bg-[#232832] pl-2.5 pr-3.5 hover:bg-[#2c323e] active:scale-95 transition"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "relative inline-block h-7 w-12 shrink-0 rounded-full transition-colors",
+    className: "relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors",
     style: {
       background: showTags ? '#ff4a3a' : '#4a5160'
     }
   }, /*#__PURE__*/React.createElement("span", {
-    className: "absolute top-1 h-5 w-5 rounded-full bg-white transition-all",
+    className: "absolute top-1 h-4 w-4 rounded-full bg-white transition-all",
     style: {
-      left: showTags ? 24 : 4
+      left: showTags ? 22 : 4
     }
   })), /*#__PURE__*/React.createElement("span", {
-    className: "text-sm sm:text-base"
-  }, narrow ? 'Mostrar #hashtag' : 'Mostrar #hashtag no prompter')), /*#__PURE__*/React.createElement("span", {
-    className: "ml-auto hidden text-sm tabular-nums text-[#8b93a1] sm:inline"
-  }, words, " palavras")), /*#__PURE__*/React.createElement("textarea", {
+    className: "text-sm"
+  }, "#hashtag"))), /*#__PURE__*/React.createElement("textarea", {
     value: text,
     onChange: e => setText(e.target.value),
     placeholder: PLACEHOLDER,
@@ -654,10 +683,12 @@ function Editor({
       fontSize: previewSize,
       lineHeight: 1.5
     }
-  }), /*#__PURE__*/React.createElement("section", {
-    className: "flex shrink-0 flex-col items-stretch gap-3 sm:flex-row"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex shrink-0 items-center justify-between text-sm tabular-nums text-[#8b93a1]"
+  }, /*#__PURE__*/React.createElement("span", null, words, " palavras"), estimate && /*#__PURE__*/React.createElement("span", null, estimate)), /*#__PURE__*/React.createElement("section", {
+    className: "shrink-0"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "max-h-32 min-w-0 overflow-y-auto rounded-2xl border border-[#262b35] bg-[#181b22] p-2 sm:max-h-40 sm:flex-1 sm:p-3"
+    className: "max-h-32 min-w-0 overflow-y-auto rounded-2xl border border-[#262b35] bg-[#181b22] p-2 sm:max-h-40 sm:p-3"
   }, parsed.tags.length === 0 ? /*#__PURE__*/React.createElement("p", {
     className: "px-2 py-2 text-sm text-[#8b93a1] sm:py-3 sm:text-base"
   }, "Escreva uma #hashtag no texto para criar uma se\xE7\xE3o. Cada se\xE7\xE3o ganha uma faixa lateral na cor que voc\xEA escolher.") : /*#__PURE__*/React.createElement("ul", {
@@ -676,10 +707,15 @@ function Editor({
     "aria-label": 'Cor de ' + t.label
   }), /*#__PURE__*/React.createElement("span", {
     className: "truncate text-base font-medium sm:text-lg"
-  }, t.label))))), /*#__PURE__*/React.createElement("button", {
+  }, t.label)))))), /*#__PURE__*/React.createElement("div", {
+    className: "sticky bottom-0 z-10 -mb-3 shrink-0 bg-[#0f1115] pb-3 pt-2 sm:flex sm:justify-end",
+    style: {
+      paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))'
+    }
+  }, /*#__PURE__*/React.createElement("button", {
     onClick: onStart,
     disabled: !canStart,
-    className: "flex min-h-16 w-full shrink-0 items-center justify-center gap-3 rounded-2xl bg-[#ff4a3a] text-xl font-bold text-white shadow-lg shadow-[#ff4a3a]/20 active:scale-[0.98] transition disabled:opacity-35 disabled:shadow-none sm:min-h-28 sm:w-80 sm:gap-4 sm:text-2xl"
+    className: "flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-[#ff4a3a] text-xl font-bold text-white shadow-lg shadow-[#ff4a3a]/20 active:scale-[0.98] transition disabled:opacity-35 disabled:shadow-none sm:min-h-20 sm:w-80 sm:gap-4 sm:text-2xl"
   }, /*#__PURE__*/React.createElement(PlayIcon, {
     size: narrow ? 28 : 34
   }), "Iniciar Apresenta\xE7\xE3o")));
