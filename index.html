@@ -103,6 +103,52 @@ const SPEED_MIN = 1,
   SPEED_MAX = 60,
   PX_PER_LEVEL = 5; // nível 8 = 40 px/s
 const STORAGE_PREFIX = 'teleprompter:';
+const MAX_SCRIPTS = 10;
+const newScriptId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const scriptTitle = (text, fallback) => {
+  const line = (text || '').split('\n').map(l => l.trim()).find(l => l.length > 0) || '';
+  const clean = line.replace(/^#+\s*/, '');
+  return clean ? clean.slice(0, 40) : fallback;
+};
+const newScript = n => ({
+  id: newScriptId(),
+  title: 'Roteiro ' + n,
+  text: '',
+  updatedAt: Date.now()
+});
+// Primeiro acesso com a biblioteca: aproveita o roteiro único antigo, se houver.
+let cachedInitialScripts = null;
+function getInitialScripts() {
+  if (cachedInitialScripts) return cachedInitialScripts;
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + 'scripts');
+    if (raw !== null) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) {
+        cachedInitialScripts = arr.slice(0, MAX_SCRIPTS);
+        return cachedInitialScripts;
+      }
+    }
+    const oldRaw = localStorage.getItem(STORAGE_PREFIX + 'text');
+    if (oldRaw) {
+      const oldText = JSON.parse(oldRaw);
+      if (oldText && oldText.trim()) {
+        cachedInitialScripts = [{
+          id: newScriptId(),
+          title: scriptTitle(oldText, 'Roteiro 1'),
+          text: oldText,
+          updatedAt: Date.now()
+        }];
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + 'text');
+        } catch (e) {}
+        return cachedInitialScripts;
+      }
+    }
+  } catch (e) {}
+  cachedInitialScripts = [newScript(1)];
+  return cachedInitialScripts;
+}
 const TAG_RE = /(^|\s)(#[\p{L}\p{N}_]+)/gu;
 const PLACEHOLDER = 'Cole seu roteiro aqui.\n\nUse #hashtags para dividir em seções:\n\n#Introdução\nOlá, pessoal! Hoje vamos falar sobre…\n\n#Desenvolvimento\nO primeiro ponto é…\n\n#Conclusão\nPara fechar…';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -283,6 +329,133 @@ const MirrorIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/Re
 }), /*#__PURE__*/React.createElement("path", {
   d: "M16 7l5 5-5 5z"
 }));
+const EditIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+  fill: "currentColor",
+  stroke: "none"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+}));
+const CopyIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+  fill: "currentColor",
+  stroke: "none"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"
+}));
+const TrashIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+  fill: "currentColor",
+  stroke: "none"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+}));
+
+/* Biblioteca de roteiros: até 10 roteiros salvos, com abrir, renomear, duplicar e apagar */
+function ScriptLibrary({
+  scripts,
+  activeId,
+  onSelect,
+  onNew,
+  onRename,
+  onDelete,
+  onDuplicate
+}) {
+  const [renamingId, setRenamingId] = useState(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return undefined;
+    const t = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  const startRename = s => {
+    setRenamingId(s.id);
+    setRenameValue(s.title);
+  };
+  const commitRename = () => {
+    if (renamingId) onRename(renamingId, renameValue);
+    setRenamingId(null);
+  };
+  const wordsOf = t => t.trim() ? t.trim().split(/\s+/).length : 0;
+  const dateOf = ts => {
+    try {
+      return new Date(ts).toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit'
+      });
+    } catch (e) {
+      return '';
+    }
+  };
+  return /*#__PURE__*/React.createElement("section", {
+    className: "shrink-0 rounded-2xl border border-[#262b35] bg-[#181b22] p-3 sm:p-4",
+    "aria-label": "Meus roteiros"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-3"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "text-base font-semibold sm:text-lg"
+  }, "Meus roteiros ", /*#__PURE__*/React.createElement("span", {
+    className: "ml-1 text-sm font-normal text-[#8b93a1]"
+  }, scripts.length, "/", MAX_SCRIPTS)), /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      if (!onNew()) setNotice('Limite de 10 roteiros atingido. Apague um roteiro para criar outro.');
+    },
+    className: "flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-[#ff4a3a] px-4 text-sm font-semibold text-white active:scale-95 transition sm:h-11 sm:text-base"
+  }, /*#__PURE__*/React.createElement(PlusIcon, {
+    size: 20
+  }), " Novo roteiro")), notice && /*#__PURE__*/React.createElement("p", {
+    role: "status",
+    className: "mt-2 rounded-xl bg-[#2a2314] px-3 py-2 text-sm text-[#ffc760]"
+  }, notice), /*#__PURE__*/React.createElement("ul", {
+    className: "mt-2 flex flex-col gap-2"
+  }, scripts.map(s => {
+    const active = s.id === activeId;
+    return /*#__PURE__*/React.createElement("li", {
+      key: s.id,
+      className: 'flex items-center gap-2 rounded-2xl border-2 px-2 py-2 ' + (active ? 'border-[#ff4a3a] bg-[#2a1b1b]' : 'border-transparent bg-[#232832]')
+    }, renamingId === s.id ? /*#__PURE__*/React.createElement("input", {
+      autoFocus: true,
+      value: renameValue,
+      onChange: e => setRenameValue(e.target.value),
+      onBlur: commitRename,
+      onKeyDown: e => {
+        if (e.key === 'Enter') commitRename();
+        if (e.key === 'Escape') setRenamingId(null);
+      },
+      "aria-label": "Nome do roteiro",
+      maxLength: 60,
+      className: "h-10 min-w-0 flex-1 rounded-xl border border-[#ff4a3a] bg-[#181b22] px-3 text-base text-white focus:outline-none"
+    }) : /*#__PURE__*/React.createElement("button", {
+      onClick: () => onSelect(s.id),
+      "aria-label": 'Abrir roteiro ' + s.title,
+      className: "min-w-0 flex-1 px-2 py-1 text-left"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "block truncate text-base font-medium sm:text-lg"
+    }, s.title), /*#__PURE__*/React.createElement("span", {
+      className: "block text-xs tabular-nums text-[#8b93a1]"
+    }, wordsOf(s.text), " palavras \xB7 ", dateOf(s.updatedAt), active ? ' · aberto' : '')), renamingId !== s.id && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+      onClick: () => startRename(s),
+      "aria-label": 'Renomear ' + s.title,
+      className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#181b22] hover:bg-[#2c323e] active:scale-95 transition"
+    }, /*#__PURE__*/React.createElement(EditIcon, {
+      size: 20
+    })), /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        if (!onDuplicate(s.id)) setNotice('Limite de 10 roteiros atingido. Apague um roteiro para duplicar este.');
+      },
+      "aria-label": 'Duplicar ' + s.title,
+      className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#181b22] hover:bg-[#2c323e] active:scale-95 transition"
+    }, /*#__PURE__*/React.createElement(CopyIcon, {
+      size: 20
+    })), /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        if (window.confirm('Apagar o roteiro "' + s.title + '"? Essa ação não pode ser desfeita.')) onDelete(s.id);
+      },
+      "aria-label": 'Apagar ' + s.title,
+      className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#181b22] text-[#ff6b5e] hover:bg-[#2c323e] active:scale-95 transition"
+    }, /*#__PURE__*/React.createElement(TrashIcon, {
+      size: 20
+    }))));
+  })));
+}
 
 /* ============================================================
    4. MODO EDITOR
@@ -300,7 +473,14 @@ function Editor({
   setColors,
   parsed,
   colorMap,
-  onStart
+  onStart,
+  scripts,
+  activeScriptId,
+  onSelectScript,
+  onNewScript,
+  onRenameScript,
+  onDeleteScript,
+  onDuplicateScript
 }) {
   const online = useOnline();
   const narrow = useNarrow();
@@ -399,7 +579,15 @@ function Editor({
   }), online ? 'Online' : narrow ? 'Offline' : 'Offline · roteiro salvo no aparelho')), installEvt && /*#__PURE__*/React.createElement("button", {
     onClick: install,
     className: "h-10 shrink-0 rounded-2xl border border-[#3a4150] px-4 text-sm font-medium hover:bg-[#181b22] active:scale-95 transition sm:h-12 sm:px-5 sm:text-base"
-  }, "Instalar", narrow ? '' : ' app')), /*#__PURE__*/React.createElement("section", {
+  }, "Instalar", narrow ? '' : ' app')), /*#__PURE__*/React.createElement(ScriptLibrary, {
+    scripts: scripts,
+    activeId: activeScriptId,
+    onSelect: onSelectScript,
+    onNew: onNewScript,
+    onRename: onRenameScript,
+    onDelete: onDeleteScript,
+    onDuplicate: onDuplicateScript
+  }), /*#__PURE__*/React.createElement("section", {
     className: "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6 sm:gap-y-3",
     "aria-label": "Tipografia"
   }, /*#__PURE__*/React.createElement("div", {
@@ -1010,7 +1198,74 @@ function Presenter({
    6. APP
    ============================================================ */
 function App() {
-  const [text, setText] = usePersistentState('text', '', 250);
+  const [scripts, setScripts] = usePersistentState('scripts', getInitialScripts(), 250);
+  const [activeScriptId, setActiveScriptId] = usePersistentState('activeScriptId', null);
+  const activeScript = scripts.find(s => s.id === activeScriptId) || scripts[0];
+  const text = activeScript.text;
+  const setText = value => {
+    const next = typeof value === 'function' ? value(text) : value;
+    setScripts(list => list.map(s => s.id === activeScript.id ? {
+      ...s,
+      text: next,
+      updatedAt: Date.now()
+    } : s));
+  };
+  const selectScript = id => setActiveScriptId(id);
+  const createScript = () => {
+    if (scripts.length >= MAX_SCRIPTS) return false;
+    let n = scripts.length + 1;
+    let title = 'Roteiro ' + n;
+    while (scripts.some(s => s.title === title)) {
+      n += 1;
+      title = 'Roteiro ' + n;
+    }
+    const s = {
+      id: newScriptId(),
+      title,
+      text: '',
+      updatedAt: Date.now()
+    };
+    setScripts(list => [...list, s]);
+    setActiveScriptId(s.id);
+    return true;
+  };
+  const renameScript = (id, title) => {
+    const t = (title || '').trim().slice(0, 60);
+    if (!t) return;
+    setScripts(list => list.map(s => s.id === id ? {
+      ...s,
+      title: t,
+      updatedAt: Date.now()
+    } : s));
+  };
+  const deleteScript = id => {
+    if (scripts.length <= 1) {
+      const s = newScript(1);
+      setScripts([s]);
+      setActiveScriptId(s.id);
+      return;
+    }
+    const next = scripts.filter(s => s.id !== id);
+    setScripts(next);
+    if (id === activeScript.id) setActiveScriptId(next[0].id);
+  };
+  const duplicateScript = id => {
+    if (scripts.length >= MAX_SCRIPTS) return false;
+    const src = scripts.find(s => s.id === id);
+    if (!src) return false;
+    const copy = {
+      id: newScriptId(),
+      title: (src.title + ' (cópia)').slice(0, 60),
+      text: src.text,
+      updatedAt: Date.now()
+    };
+    const idx = scripts.findIndex(s => s.id === id);
+    const next = [...scripts];
+    next.splice(idx + 1, 0, copy);
+    setScripts(next);
+    setActiveScriptId(copy.id);
+    return true;
+  };
   const [colors, setColors] = usePersistentState('colors', {});
   const [fontKey, setFontKey] = usePersistentState('font', 'sans');
   const [size, setSize] = usePersistentState('size', window.innerWidth < 640 ? 40 : 72);
@@ -1086,7 +1341,14 @@ function App() {
     setColors: setColors,
     parsed: parsed,
     colorMap: colorMap,
-    onStart: start
+    onStart: start,
+    scripts: scripts,
+    activeScriptId: activeScript.id,
+    onSelectScript: selectScript,
+    onNewScript: createScript,
+    onRenameScript: renameScript,
+    onDeleteScript: deleteScript,
+    onDuplicateScript: duplicateScript
   });
 }
 ReactDOM.createRoot(document.getElementById('root')).render(/*#__PURE__*/React.createElement(App, null));
