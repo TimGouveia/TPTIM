@@ -39,13 +39,6 @@
     .tp-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 9999px;
       background: #ff4a3a; border: 3px solid #fff; }
 
-    /* Seletor de cor redondo */
-    .tp-color { -webkit-appearance: none; appearance: none; width: 44px; height: 44px; padding: 0;
-      border: 0; background: none; border-radius: 9999px; cursor: pointer; }
-    .tp-color::-webkit-color-swatch-wrapper { padding: 0; }
-    .tp-color::-webkit-color-swatch { border: 3px solid rgba(255,255,255,.85); border-radius: 9999px; }
-    .tp-color::-moz-color-swatch { border: 3px solid rgba(255,255,255,.85); border-radius: 9999px; }
-
     :focus-visible { outline: 3px solid #ffb02e; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
   </style>
@@ -488,10 +481,7 @@ function Editor({
   setSize,
   showTags,
   setShowTags,
-  colors,
-  setColors,
   parsed,
-  colorMap,
   onStart,
   scripts,
   activeScriptId,
@@ -685,29 +675,7 @@ function Editor({
     }
   }), /*#__PURE__*/React.createElement("div", {
     className: "flex shrink-0 items-center justify-between text-sm tabular-nums text-[#8b93a1]"
-  }, /*#__PURE__*/React.createElement("span", null, words, " palavras"), estimate && /*#__PURE__*/React.createElement("span", null, estimate)), /*#__PURE__*/React.createElement("section", {
-    className: "shrink-0"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "max-h-32 min-w-0 overflow-y-auto rounded-2xl border border-[#262b35] bg-[#181b22] p-2 sm:max-h-40 sm:p-3"
-  }, parsed.tags.length === 0 ? /*#__PURE__*/React.createElement("p", {
-    className: "px-2 py-2 text-sm text-[#8b93a1] sm:py-3 sm:text-base"
-  }, "Escreva uma #hashtag no texto para criar uma se\xE7\xE3o. Cada se\xE7\xE3o ganha uma faixa lateral na cor que voc\xEA escolher.") : /*#__PURE__*/React.createElement("ul", {
-    className: "flex flex-wrap gap-2"
-  }, parsed.tags.map(t => /*#__PURE__*/React.createElement("li", {
-    key: t.key,
-    className: "flex max-w-full items-center gap-3 rounded-full bg-[#232832] py-1 pl-1 pr-4 sm:pr-5"
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "color",
-    className: "tp-color shrink-0",
-    value: colorMap[t.key],
-    onChange: e => setColors(c => ({
-      ...c,
-      [t.key]: e.target.value
-    })),
-    "aria-label": 'Cor de ' + t.label
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "truncate text-base font-medium sm:text-lg"
-  }, t.label)))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, words, " palavras"), estimate && /*#__PURE__*/React.createElement("span", null, estimate)), /*#__PURE__*/React.createElement("div", {
     className: "sticky bottom-0 z-10 -mb-3 shrink-0 bg-[#0f1115] pb-3 pt-2 sm:flex sm:justify-end",
     style: {
       paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))'
@@ -1373,10 +1341,7 @@ function App() {
     setSize: setSize,
     showTags: showTags,
     setShowTags: setShowTags,
-    colors: colors,
-    setColors: setColors,
     parsed: parsed,
-    colorMap: colorMap,
     onStart: start,
     scripts: scripts,
     activeScriptId: activeScript.id,
