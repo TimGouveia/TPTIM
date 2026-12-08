@@ -6,7 +6,7 @@
  * Ao alterar qualquer arquivo do app, aumente o número de VERSION para
  * forçar a atualização do cache nos aparelhos.
  */
-const VERSION = 'teleprompter-v10';
+const VERSION = 'teleprompter-v11';
 
 const LOCAL_ASSETS = [
   './',

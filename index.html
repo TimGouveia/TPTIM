@@ -668,6 +668,10 @@ function Editor({
   }, "Aa"), /*#__PURE__*/React.createElement("span", {
     className: "text-sm"
   }, f.short)))), /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "text-[11px] font-medium text-[#8b93a1]"
+  }, "Estilo de locução"), /*#__PURE__*/React.createElement("div", {
     className: "flex rounded-2xl bg-[#232832] p-1",
     role: "group",
     "aria-label": "Ritmo da locução"
@@ -676,7 +680,7 @@ function Editor({
     onClick: () => setPace(key),
     "aria-pressed": pace === key,
     className: 'flex h-10 items-center rounded-xl px-3 text-sm active:scale-95 transition ' + (pace === key ? 'bg-[#ff4a3a] text-white' : 'text-[#c8cdd8] hover:bg-[#2c323e]')
-  }, PACE_RATES[key].label))), /*#__PURE__*/React.createElement("div", {
+  }, PACE_RATES[key].label)))), /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5",
     role: "group",
     "aria-label": "Tamanho da fonte"
