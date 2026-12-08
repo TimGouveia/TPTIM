@@ -58,7 +58,6 @@
   </script>
 
   <script>
-function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 const {
   useState,
   useEffect,
@@ -109,6 +108,15 @@ const newScript = n => ({
   text: '',
   updatedAt: Date.now()
 });
+// Texto inicial para quem abre o app pela primeira vez: um breve tutorial
+// que já demonstra a separação de tópicos por hashtag.
+const TUTORIAL_TEXT = '#Como usar\nBem-vindo ao ProFalaTP! Escreva seu roteiro aqui e use uma hashtag para dividir em tópicos — cada # no início de uma linha cria uma seção.\n\n#Velocidade e tamanho\nAjuste a velocidade da rolagem e o tamanho da letra nos controles abaixo do texto.\n\n#Modo apresentação\nToque em "Iniciar Apresentação" para ler em tela cheia, com a linha de leitura. Use o espelho se for gravar com teleprompter de vidro.\n\n#Seus roteiros\nSeus roteiros ficam salvos neste aparelho. Toque em "Novo roteiro" para criar outro — o limite é 10. Para apagar este tutorial, toque no ícone da lixeira ao lado dele na lista Meus roteiros.';
+const tutorialScript = () => ({
+  id: newScriptId(),
+  title: 'Como usar',
+  text: TUTORIAL_TEXT,
+  updatedAt: Date.now()
+});
 // Primeiro acesso com a biblioteca: aproveita o roteiro único antigo, se houver.
 let cachedInitialScripts = null;
 function getInitialScripts() {
@@ -139,7 +147,7 @@ function getInitialScripts() {
       }
     }
   } catch (e) {}
-  cachedInitialScripts = [newScript(1)];
+  cachedInitialScripts = [tutorialScript()];
   return cachedInitialScripts;
 }
 const TAG_RE = /(^|\s)(#[\p{L}\p{N}_]+)/gu;
@@ -252,7 +260,18 @@ function useNarrow(maxWidth = 639) {
   }, [query]);
   return narrow;
 }
+
+/* No app instalado (PWA/TWA) a tela já é cheia pelo manifesto: pedir
+   tela cheia via API só faz o Chrome mostrar o aviso de saída. */
+const isInstalledApp = () => {
+  try {
+    return window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches;
+  } catch (e) {
+    return false;
+  }
+};
 function enterFullscreen() {
+  if (isInstalledApp()) return;
   const el = document.documentElement;
   try {
     if (el.requestFullscreen) el.requestFullscreen().catch(() => {});else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
@@ -282,14 +301,16 @@ const Svg = ({
   strokeLinejoin: "round",
   "aria-hidden": "true"
 }, children);
-const PlayIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+const PlayIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
   fill: "currentColor"
-}), /*#__PURE__*/React.createElement("path", {
+}, /*#__PURE__*/React.createElement("path", {
   d: "M7 4.5v15l13-7.5z"
 }));
-const PauseIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+const PauseIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
   fill: "currentColor"
-}), /*#__PURE__*/React.createElement("rect", {
+}, /*#__PURE__*/React.createElement("rect", {
   x: "6",
   y: "4.5",
   width: "4",
@@ -322,22 +343,25 @@ const MirrorIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/Re
 }), /*#__PURE__*/React.createElement("path", {
   d: "M16 7l5 5-5 5z"
 }));
-const EditIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+const EditIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
   fill: "currentColor",
   stroke: "none"
-}), /*#__PURE__*/React.createElement("path", {
+}, /*#__PURE__*/React.createElement("path", {
   d: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
 }));
-const CopyIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+const CopyIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
   fill: "currentColor",
   stroke: "none"
-}), /*#__PURE__*/React.createElement("path", {
+}, /*#__PURE__*/React.createElement("path", {
   d: "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"
 }));
-const TrashIcon = p => /*#__PURE__*/React.createElement(Svg, _extends({}, p, {
+const TrashIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
   fill: "currentColor",
   stroke: "none"
-}), /*#__PURE__*/React.createElement("path", {
+}, /*#__PURE__*/React.createElement("path", {
   d: "M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
 }));
 const ChevronIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
@@ -443,7 +467,7 @@ function ScriptLibrary({
       className: "block truncate text-base font-medium sm:text-lg"
     }, s.title), /*#__PURE__*/React.createElement("span", {
       className: "block text-xs tabular-nums text-[#8b93a1]"
-    }, wordsOf(s.text), " palavras \xB7 ", dateOf(s.updatedAt), active ? ' · aberto' : '')), renamingId !== s.id && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+    }, wordsOf(s.text), " palavras · ", dateOf(s.updatedAt), active ? ' · aberto' : '')), renamingId !== s.id && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
       onClick: () => startRename(s),
       "aria-label": 'Renomear ' + s.title,
       className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#181b22] hover:bg-[#2c323e] active:scale-95 transition"
@@ -610,7 +634,7 @@ function Editor({
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex rounded-2xl bg-[#232832] p-1",
     role: "group",
-    "aria-label": "Fam\xEDlia da fonte"
+    "aria-label": "Família da fonte"
   }, Object.entries(FONTS).map(([key, f]) => /*#__PURE__*/React.createElement("button", {
     key: key,
     onClick: () => setFontKey(key),
@@ -686,7 +710,7 @@ function Editor({
     className: "flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl bg-[#ff4a3a] text-xl font-bold text-white shadow-lg shadow-[#ff4a3a]/20 active:scale-[0.98] transition disabled:opacity-35 disabled:shadow-none sm:min-h-20 sm:w-80 sm:gap-4 sm:text-2xl"
   }, /*#__PURE__*/React.createElement(PlayIcon, {
     size: narrow ? 28 : 34
-  }), "Iniciar Apresenta\xE7\xE3o")));
+  }), "Iniciar Apresentação")));
 }
 
 /* ============================================================
@@ -1037,7 +1061,7 @@ function Presenter({
       setDrawer(true);
       setUiVisible(true);
     },
-    "aria-label": "Abrir \xEDndice de se\xE7\xF5es",
+    "aria-label": "Abrir índice de seções",
     className: roundBtn + ' absolute' + sz,
     style: {
       opacity: dim,
@@ -1048,7 +1072,7 @@ function Presenter({
   }, /*#__PURE__*/React.createElement(MenuIcon, null)), /*#__PURE__*/React.createElement("button", {
     onPointerDown: poke,
     onClick: onExit,
-    "aria-label": "Sair da apresenta\xE7\xE3o",
+    "aria-label": "Sair da apresentação",
     className: roundBtn + ' absolute' + sz,
     style: {
       opacity: dim,
@@ -1114,7 +1138,7 @@ function Presenter({
   }, "Velocidade ", speed)), /*#__PURE__*/React.createElement("button", {
     className: roundBtn + sz + ' shrink-0',
     onClick: () => changeSpeed(1),
-    "aria-label": "Mais r\xE1pido"
+    "aria-label": "Mais rápido"
   }, /*#__PURE__*/React.createElement(PlusIcon, null))), /*#__PURE__*/React.createElement("div", {
     className: "hidden h-10 w-px bg-white/15 sm:block"
   }), /*#__PURE__*/React.createElement("div", {
@@ -1123,7 +1147,7 @@ function Presenter({
     className: roundBtn + sz + ' text-xl font-semibold',
     onClick: () => changeSize(-SIZE_STEP),
     "aria-label": "Diminuir fonte"
-  }, "A\u2212"), /*#__PURE__*/React.createElement("button", {
+  }, "A−"), /*#__PURE__*/React.createElement("button", {
     className: roundBtn + sz + ' text-2xl font-semibold',
     onClick: () => changeSize(SIZE_STEP),
     "aria-label": "Aumentar fonte"
@@ -1149,7 +1173,7 @@ function Presenter({
     }
   }), /*#__PURE__*/React.createElement("aside", {
     "aria-hidden": !drawer,
-    "aria-label": "\xCDndice de se\xE7\xF5es",
+    "aria-label": "Índice de seções",
     className: "absolute left-0 top-0 flex h-full flex-col border-r border-white/10 bg-neutral-950",
     style: {
       width: 'min(22rem, 85vw)',
@@ -1164,9 +1188,9 @@ function Presenter({
     }
   }, /*#__PURE__*/React.createElement("h2", {
     className: "text-xl font-semibold"
-  }, "Se\xE7\xF5es"), /*#__PURE__*/React.createElement("button", {
+  }, "Seções"), /*#__PURE__*/React.createElement("button", {
     onClick: closeDrawer,
-    "aria-label": "Fechar \xEDndice",
+    "aria-label": "Fechar índice",
     className: roundBtn + ' h-12 w-12'
   }, /*#__PURE__*/React.createElement(CloseIcon, {
     size: 24
@@ -1180,7 +1204,7 @@ function Presenter({
     className: "mb-1 flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left text-lg text-white/80 hover:bg-white/10 active:bg-white/15"
   }, /*#__PURE__*/React.createElement("span", {
     className: "h-8 w-1.5 rounded-full bg-white/30"
-  }), "In\xEDcio do roteiro"), blocks.map((b, i) => b.tag && /*#__PURE__*/React.createElement("button", {
+  }), "Início do roteiro"), blocks.map((b, i) => b.tag && /*#__PURE__*/React.createElement("button", {
     key: i,
     onClick: () => jumpToBlock(i),
     className: 'mb-1 flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-2 text-left active:bg-white/15 ' + (active === i ? 'bg-white/10' : 'hover:bg-white/5')
@@ -1244,7 +1268,7 @@ function App() {
   };
   const deleteScript = id => {
     if (scripts.length <= 1) {
-      const s = newScript(1);
+      const s = tutorialScript();
       setScripts([s]);
       setActiveScriptId(s.id);
       return;
@@ -1353,6 +1377,6 @@ function App() {
   });
 }
 ReactDOM.createRoot(document.getElementById('root')).render(/*#__PURE__*/React.createElement(App, null));
-  </script>
+</script>
 </body>
 </html>
