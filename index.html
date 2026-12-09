@@ -127,7 +127,7 @@ const newScript = n => ({
 });
 // Texto inicial para quem abre o app pela primeira vez: um breve tutorial
 // que já demonstra a separação de tópicos por hashtag.
-const TUTORIAL_TEXT = '#Como usar\nBem-vindo ao ProFalaTP! Escreva seu roteiro aqui e use uma hashtag para dividir em tópicos — cada # no início de uma linha cria uma seção.\n\n#Velocidade e tamanho\nAjuste a velocidade da rolagem e o tamanho da letra nos controles abaixo do texto.\n\n#Modo apresentação\nToque em "Iniciar Apresentação" para ler em tela cheia, com a linha de leitura. Use o espelho se for gravar com teleprompter de vidro.\n\n#Seus roteiros\nSeus roteiros ficam salvos neste aparelho. Toque em "Novo roteiro" para criar outro — o limite é 10. Para apagar este tutorial, toque no ícone da lixeira ao lado dele na lista Meus roteiros.';
+const TUTORIAL_TEXT = '#Como usar\nBem-vindo ao ProFalaTP! Escreva seu roteiro aqui e use uma hashtag para dividir em tópicos — cada # no início de uma linha cria uma seção.\n\n#Velocidade e tamanho\nAjuste a velocidade da rolagem e o tamanho da letra nos controles abaixo do texto.\n\n#Modo apresentação\nToque em "Iniciar Apresentação" para ler em tela cheia, com a linha de leitura. Use o espelho se for gravar com teleprompter de vidro. Na apresentação, o botão de câmera liga a câmera de selfie para gravar o vídeo enquanto você lê — o texto não aparece no vídeo.\n\n#Seus roteiros\nSeus roteiros ficam salvos neste aparelho. Toque em "Novo roteiro" para criar outro — o limite é 10. Para apagar este tutorial, toque no ícone da lixeira ao lado dele na lista Meus roteiros.';
 const tutorialScript = () => ({
   id: newScriptId(),
   title: 'Como usar',
@@ -171,6 +171,26 @@ const TAG_RE = /(^|\s)(#[\p{L}\p{N}_]+)/gu;
 const PLACEHOLDER = 'Cole seu roteiro aqui.\n\nUse #hashtags para dividir em seções:\n\n#Introdução\nOlá, pessoal! Hoje vamos falar sobre…\n\n#Desenvolvimento\nO primeiro ponto é…\n\n#Conclusão\nPara fechar…';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const tagKey = t => t.toLowerCase();
+
+// Gravação com a câmera de selfie: formatos que o MediaRecorder aceita,
+// do melhor para o mais compatível (o vídeo gravado não inclui o texto).
+const RECORDER_MIMES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+function pickRecorderMime(isSupported) {
+  for (const m of RECORDER_MIMES) {
+    try {
+      if (isSupported(m)) return m;
+    } catch (e) {}
+  }
+  return '';
+}
+function recorderExt(mime) {
+  return (mime || '').indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+}
+function formatRecTime(total) {
+  const s = Math.max(0, Math.floor(total || 0));
+  const m = Math.floor(s / 60);
+  return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + s % 60;
+}
 
 /* Divide o texto em blocos: tudo entre uma hashtag e a próxima pertence à primeira */
 function parseScript(text) {
@@ -359,6 +379,62 @@ const MirrorIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/Re
   d: "M8 7l-5 5 5 5z"
 }), /*#__PURE__*/React.createElement("path", {
   d: "M16 7l5 5-5 5z"
+}));
+const RotateIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M21 12a9 9 0 1 1-3-6.7"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M21 3v6h-6"
+}));
+const CameraIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M23 7l-7 5 7 5V7z"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "1",
+  y: "5",
+  width: "15",
+  height: "14",
+  rx: "2"
+}));
+const RecordIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
+  fill: "currentColor",
+  stroke: "none"
+}, /*#__PURE__*/React.createElement("circle", {
+  cx: "12",
+  cy: "12",
+  r: "7"
+}));
+const StopIcon = p => /*#__PURE__*/React.createElement(Svg, {
+  ...p,
+  fill: "currentColor",
+  stroke: "none"
+}, /*#__PURE__*/React.createElement("rect", {
+  x: "6",
+  y: "6",
+  width: "12",
+  height: "12",
+  rx: "1.5"
+}));
+const DownloadIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("path", {
+  d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M7 10l5 5 5-5"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 15V3"
+}));
+const ShareIcon = p => /*#__PURE__*/React.createElement(Svg, p, /*#__PURE__*/React.createElement("circle", {
+  cx: "18",
+  cy: "5",
+  r: "3"
+}), /*#__PURE__*/React.createElement("circle", {
+  cx: "6",
+  cy: "12",
+  r: "3"
+}), /*#__PURE__*/React.createElement("circle", {
+  cx: "18",
+  cy: "19",
+  r: "3"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"
 }));
 const EditIcon = p => /*#__PURE__*/React.createElement(Svg, {
   ...p,
@@ -772,6 +848,21 @@ function Presenter({
   const [active, setActive] = useState(0);
   const [vh, setVh] = useState(window.innerHeight);
   const narrow = useNarrow();
+
+  // Girar a tela + câmera de selfie e gravação
+  const [orientation, setOrientation] = useState('portrait');
+  const [notice, setNotice] = useState('');
+  const [camState, setCamState] = useState('off'); // off | starting | on | denied
+  const [recording, setRecording] = useState(false);
+  const [recSecs, setRecSecs] = useState(0);
+  const [recorded, setRecorded] = useState(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const recTimerRef = useRef(null);
+  const noticeTimer = useRef(null);
+  const recordedRef = useRef(null);
   const readLine = Math.round(vh * 0.32); // altura (px) da "linha de leitura"
   const stripe = Math.max(8, Math.round(size * 0.16));
 
@@ -898,6 +989,190 @@ function Presenter({
     };
   }, []);
 
+  /* ---- girar a tela (vertical / horizontal) ---- */
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const t = screen.orientation && screen.orientation.type || '';
+        setOrientation(t.indexOf('landscape') === 0 ? 'landscape' : 'portrait');
+      } catch (e) {}
+    };
+    sync();
+    if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', sync);
+    return () => {
+      if (screen.orientation && screen.orientation.removeEventListener) screen.orientation.removeEventListener('change', sync);
+      try {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      } catch (e) {}
+    };
+  }, []);
+  const showNotice = msg => {
+    setNotice(msg);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 4500);
+  };
+  const toggleOrientation = async () => {
+    const target = orientation === 'landscape' ? 'portrait' : 'landscape';
+    let locked = false;
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock(target);
+        locked = true;
+      }
+    } catch (e) {
+      locked = false;
+    }
+    if (locked) setOrientation(target);else showNotice('Não consegui girar a tela — vire o celular');
+    poke();
+  };
+
+  /* ---- câmera de selfie + gravação (o texto não entra no vídeo) ---- */
+  const stopCameraTracks = () => {
+    const st = streamRef.current;
+    if (st) {
+      st.getTracks().forEach(t => {
+        try {
+          t.stop();
+        } catch (e) {}
+      });
+      streamRef.current = null;
+    }
+    if (videoRef.current) videoRef.current.srcObject = null;
+  };
+  const stopRecording = () => {
+    if (recTimerRef.current) {
+      clearInterval(recTimerRef.current);
+      recTimerRef.current = null;
+    }
+    const rec = recorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      try {
+        rec.stop();
+      } catch (e) {}
+    }
+  };
+  const startCamera = async () => {
+    if (camState === 'starting') return;
+    setCamState('starting');
+    poke();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: 'user',
+          width: {
+            ideal: 1280
+          },
+          height: {
+            ideal: 720
+          }
+        },
+        audio: true
+      });
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCamState('on');
+    } catch (e) {
+      setCamState('denied');
+      showNotice('Não consegui acessar a câmera. Verifique a permissão nas configurações.');
+    }
+    poke();
+  };
+  const stopCamera = () => {
+    if (recording) stopRecording();
+    stopCameraTracks();
+    setCamState('off');
+    poke();
+  };
+  const startRecording = () => {
+    const stream = streamRef.current;
+    if (!stream || recording) return;
+    let rec;
+    try {
+      const mime = window.MediaRecorder && MediaRecorder.isTypeSupported ? pickRecorderMime(m => MediaRecorder.isTypeSupported(m)) : '';
+      rec = mime ? new MediaRecorder(stream, {
+        mimeType: mime
+      }) : new MediaRecorder(stream);
+    } catch (e) {
+      showNotice('Não consegui iniciar a gravação neste aparelho.');
+      return;
+    }
+    chunksRef.current = [];
+    rec.ondataavailable = e => {
+      if (e.data && e.data.size) chunksRef.current.push(e.data);
+    };
+    rec.onstop = () => {
+      const type = rec.mimeType || 'video/webm';
+      const blob = new Blob(chunksRef.current, {
+        type
+      });
+      const item = {
+        url: URL.createObjectURL(blob),
+        blob,
+        name: 'profalatp-video.' + recorderExt(type),
+        type
+      };
+      recordedRef.current = item;
+      setRecorded(item);
+      setRecording(false);
+    };
+    recorderRef.current = rec;
+    try {
+      rec.start(250);
+    } catch (e) {
+      showNotice('Não consegui iniciar a gravação neste aparelho.');
+      return;
+    }
+    setRecording(true);
+    setRecSecs(0);
+    recTimerRef.current = setInterval(() => setRecSecs(s => s + 1), 1000);
+    poke();
+  };
+  const discardRecorded = () => {
+    if (recordedRef.current) {
+      try {
+        URL.revokeObjectURL(recordedRef.current.url);
+      } catch (e) {}
+      recordedRef.current = null;
+    }
+    setRecorded(null);
+    poke();
+  };
+  const shareRecorded = async () => {
+    const item = recordedRef.current;
+    if (!item) return;
+    try {
+      const file = new File([item.blob], item.name, {
+        type: item.type
+      });
+      if (navigator.canShare && navigator.canShare({
+        files: [file]
+      })) {
+        await navigator.share({
+          files: [file]
+        });
+        return;
+      }
+    } catch (e) {}
+    showNotice('Compartilhar não está disponível aqui — use Baixar vídeo.');
+  };
+  // Ao sair da apresentação: para a gravação e a câmera, libera a trava de orientação
+  useEffect(() => () => {
+    if (recTimerRef.current) clearInterval(recTimerRef.current);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    const rec = recorderRef.current;
+    if (rec && rec.state !== 'inactive') {
+      try {
+        rec.stop();
+      } catch (e) {}
+    }
+    stopCameraTracks();
+    if (recordedRef.current) {
+      try {
+        URL.revokeObjectURL(recordedRef.current.url);
+      } catch (e) {}
+    }
+  }, []);
+
   /* ---- ações ---- */
   const togglePlay = useCallback(() => {
     const st = S.current;
@@ -1010,7 +1285,18 @@ function Presenter({
     onPointerMove: e => {
       if (e.pointerType === 'mouse') poke();
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, camState !== 'off' && /*#__PURE__*/React.createElement("video", {
+    ref: videoRef,
+    autoPlay: true,
+    playsInline: true,
+    muted: true,
+    className: "pointer-events-none absolute inset-0 h-full w-full object-cover",
+    style: {
+      transform: 'scaleX(-1)'
+    }
+  }), camState === 'on' && /*#__PURE__*/React.createElement("div", {
+    className: "pointer-events-none absolute inset-0 bg-black/55"
+  }), /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0",
     style: {
       transform: mirror ? 'scaleX(-1)' : 'none',
@@ -1088,7 +1374,19 @@ function Presenter({
     style: {
       transform: 'scaleX(0)'
     }
-  }), /*#__PURE__*/React.createElement("button", {
+  }), recording && /*#__PURE__*/React.createElement("div", {
+    className: "absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#ff4a3a] px-3 py-1 text-sm font-semibold",
+    style: {
+      top: 'max(0.75rem, env(safe-area-inset-top))'
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "h-2.5 w-2.5 animate-pulse rounded-full bg-white"
+  }), " REC ", formatRecTime(recSecs)), notice && /*#__PURE__*/React.createElement("div", {
+    className: "absolute left-1/2 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-white/15 bg-neutral-900/95 px-4 py-2 text-center text-sm",
+    style: {
+      top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem)'
+    }
+  }, notice), /*#__PURE__*/React.createElement("button", {
     onPointerDown: poke,
     onClick: () => {
       setDrawer(true);
@@ -1196,7 +1494,39 @@ function Presenter({
       background: '#ffffff',
       color: '#000000'
     } : undefined
-  }, /*#__PURE__*/React.createElement(MirrorIcon, null))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(MirrorIcon, null)), /*#__PURE__*/React.createElement("button", {
+    className: roundBtn + sz,
+    onClick: toggleOrientation,
+    "aria-pressed": orientation === 'landscape',
+    "aria-label": "Girar tela",
+    style: orientation === 'landscape' ? {
+      background: '#ffffff',
+      color: '#000000'
+    } : undefined
+  }, /*#__PURE__*/React.createElement(RotateIcon, null)), /*#__PURE__*/React.createElement("button", {
+    className: roundBtn + sz,
+    disabled: camState === 'starting',
+    onClick: () => {
+      camState === 'on' || camState === 'starting' ? stopCamera() : startCamera();
+    },
+    "aria-pressed": camState === 'on',
+    "aria-label": camState === 'on' ? 'Desligar câmera' : 'Ligar câmera',
+    style: camState === 'on' ? {
+      background: '#ffffff',
+      color: '#000000'
+    } : undefined
+  }, /*#__PURE__*/React.createElement(CameraIcon, null)), camState === 'on' && /*#__PURE__*/React.createElement("button", {
+    onClick: () => {
+      recording ? stopRecording() : startRecording();
+      poke();
+    },
+    "aria-label": recording ? 'Parar gravação' : 'Gravar vídeo',
+    className: 'flex shrink-0 items-center justify-center rounded-full active:scale-90 transition ' + sz,
+    style: {
+      background: recording ? '#ffffff' : '#ff4a3a',
+      color: recording ? '#ff4a3a' : '#ffffff'
+    }
+  }, recording ? /*#__PURE__*/React.createElement(StopIcon, null) : /*#__PURE__*/React.createElement(RecordIcon, null))), /*#__PURE__*/React.createElement("div", {
     onClick: closeDrawer,
     className: "absolute inset-0 bg-black/60",
     style: {
@@ -1252,7 +1582,39 @@ function Presenter({
     className: "block truncate text-lg font-semibold"
   }, b.tag), /*#__PURE__*/React.createElement("span", {
     className: "block truncate text-sm text-white/50"
-  }, b.body.replace(/\s+/g, ' ').slice(0, 70))))))));
+  }, b.body.replace(/\s+/g, ' ').slice(0, 70))))))), recorded && /*#__PURE__*/React.createElement("div", {
+    className: "absolute inset-0 z-20 flex items-center justify-center bg-black/80 p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-full max-w-lg rounded-3xl border border-white/10 bg-neutral-900 p-4"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "mb-3 text-lg font-semibold"
+  }, "Vídeo gravado"), /*#__PURE__*/React.createElement("video", {
+    src: recorded.url,
+    controls: true,
+    playsInline: true,
+    className: "w-full rounded-2xl bg-black",
+    style: {
+      maxHeight: '55vh'
+    }
+  }), /*#__PURE__*/React.createElement("p", {
+    className: "mt-2 text-sm text-white/60"
+  }, "O texto do teleprompter não aparece no vídeo — só a sua imagem e o áudio."), /*#__PURE__*/React.createElement("div", {
+    className: "mt-4 flex flex-wrap gap-2"
+  }, /*#__PURE__*/React.createElement("a", {
+    href: recorded.url,
+    download: recorded.name,
+    className: "flex items-center gap-2 rounded-full bg-[#ff4a3a] px-4 py-2.5 font-semibold text-white"
+  }, /*#__PURE__*/React.createElement(DownloadIcon, {
+    size: 20
+  }), " Baixar vídeo"), (navigator.share || navigator.canShare) && /*#__PURE__*/React.createElement("button", {
+    onClick: shareRecorded,
+    className: "flex items-center gap-2 rounded-full bg-white/10 px-4 py-2.5 font-semibold"
+  }, /*#__PURE__*/React.createElement(ShareIcon, {
+    size: 20
+  }), " Compartilhar"), /*#__PURE__*/React.createElement("button", {
+    onClick: discardRecorded,
+    className: "rounded-full bg-white/10 px-4 py-2.5 font-semibold"
+  }, "Descartar")))));
 }
 
 /* ============================================================
